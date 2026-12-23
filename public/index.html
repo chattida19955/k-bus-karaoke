@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>K-Bus Karaoke · คาราโอเกะ ปาร์ตี้ — เปิดจอ สแกน แล้วร้องกันทั้งคัน</title>
+  <meta name="description" content="ระบบคิวเพลงและรีโมตคาราโอเกะจากมือถือ สำหรับรถทัศนศึกษา งานเลี้ยง และร้านอาหาร">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <div class="landing-wrap">
+    <header class="top-nav">
+      <a href="/" class="brand-mark" style="color:inherit;text-decoration:none">
+        <img src="/icon.svg" alt="K-Bus Karaoke" class="brand-logo">
+        <div>
+          <div class="brand-title">K-Bus Karaoke</div>
+          <div class="brand-sub">คาราโอเกะ ปาร์ตี้ · ระบบคิวเพลงจากมือถือ</div>
+        </div>
+      </a>
+      <div style="display:flex;align-items:center;gap:8px">
+        <button id="sceneToggleBtn" class="btn btn-ghost btn-sm" type="button" title="สลับฉากกลางวัน/กลางคืน">🌙 โหมดกลางคืน</button>
+        <a id="dashNavBtn" href="/home" class="btn btn-secondary btn-sm">ห้องของฉัน</a>
+      </div>
+    </header>
+
+    <main class="landing-grid">
+      <section class="hero-col">
+        <div id="heroBus"></div>
+        <h1>เปิดจอ สแกน แล้วร้องกันทั้งคัน</h1>
+        <p class="tagline">ระบบคิวเพลงและรีโมตคาราโอเกะจากมือถือ สำหรับรถทัศนศึกษา งานเลี้ยง และร้านอาหาร</p>
+        <ul class="feature-list">
+          <li><span class="feature-dot">✓</span><span>เพื่อนสแกน QR แล้วค้นหาและขอเพลงจากมือถือได้ทันที ไม่ต้องโหลดแอป</span></li>
+          <li><span class="feature-dot">✓</span><span>จัดคิวอัตโนมัติ แทรกคิวได้ รองรับทั้ง YouTube และไฟล์เพลงในเครื่อง</span></li>
+          <li><span class="feature-dot">✓</span><span>คุมจอ ส่งเสียงเอฟเฟกต์ปรบมือ และส่งข้อความเชียร์ขึ้นจอแบบเรียลไทม์</span></li>
+        </ul>
+        <div class="demo-bar">
+          <a href="/split/1600" class="btn btn-primary" id="trySplitBtn">🎬 ทดลอง 2 จอพร้อมกัน (TV + มือถือ)</a>
+          <a href="/tv/1600" class="btn btn-secondary" id="openDemoTvBtn">📺 เปิดจอ TV ห้อง 1600</a>
+        </div>
+      </section>
+
+      <section class="panel-card" aria-label="เข้าใช้งานห้องคาราโอเกะ">
+        <div class="seg-tabs" role="tablist">
+          <button class="seg-tab active" role="tab" data-tab="join" id="tabJoin" type="button">เข้าห้องร้อง</button>
+          <button class="seg-tab" role="tab" data-tab="create" id="tabCreate" type="button">เปิดห้องทันที</button>
+          <button class="seg-tab" role="tab" data-tab="account" id="tabAccount" type="button">บัญชีผู้ดูแล</button>
+        </div>
+
+        <div id="formAlert" class="alert hidden"></div>
+
+        <!-- Tab 1: Join Room -->
+        <form id="panelJoin" autocomplete="off">
+          <h2 style="margin:0 0 4px;font-size:20px">ใส่เลขที่ขึ้นบนจอ</h2>
+          <p class="muted" style="margin:0 0 18px;font-size:13.5px">ไม่ต้องสมัคร สแกน QR ที่จอก็เข้าได้เลย (ห้องทดลอง: <strong>1600</strong> รหัส <strong>1234</strong>)</p>
+
+          <div class="field">
+            <label for="joinRoomId">เลขห้อง</label>
+            <input id="joinRoomId" class="input input-pin" type="text" inputmode="numeric" maxlength="6" placeholder="1600" value="1600" required>
+          </div>
+          <div class="field">
+            <label for="joinPasscode">รหัสเข้าห้อง 4 ตัว</label>
+            <input id="joinPasscode" class="input input-pin" type="password" inputmode="numeric" maxlength="4" placeholder="••••" value="1234" required>
+          </div>
+          <div class="field">
+            <label for="joinNickname">ชื่อเล่น (ไม่ใส่ก็ได้)</label>
+            <input id="joinNickname" class="input" type="text" maxlength="18" placeholder="เช่น น้องมายด์, ครูบอย">
+          </div>
+          <button type="submit" class="btn btn-primary btn-block" id="joinSubmitBtn">เข้าห้องร้องเพลง</button>
+        </form>
+
+        <!-- Tab 2: Quick Create TV Room -->
+        <form id="panelCreate" class="hidden" autocomplete="off">
+          <h2 style="margin:0 0 4px;font-size:20px">เปิดจอ TV ห้องใหม่ทันที</h2>
+          <p class="muted" style="margin:0 0 18px;font-size:13.5px">สร้างห้องแล้วเปิดจอ TV ได้เลย ไม่จำกัดเวลา ไม่มีค่าใช้จ่าย</p>
+
+          <div class="field">
+            <label for="createRoomName">ชื่อห้อง / รถบัส / งานเลี้ยง</label>
+            <input id="createRoomName" class="input" type="text" maxlength="60" placeholder="เช่น รถบัสคันที่ 1 ทัศนศึกษาพัทยา" required>
+          </div>
+          <div class="field">
+            <label for="createPasscode">รหัสเข้าห้อง 4 ตัว (เว้นว่างเพื่อสุ่มอัตโนมัติ)</label>
+            <input id="createPasscode" class="input input-pin" type="text" inputmode="numeric" maxlength="4" placeholder="สุ่ม">
+          </div>
+          <button type="submit" class="btn btn-primary btn-block" id="createSubmitBtn">สร้างห้องและเปิดจอ TV</button>
+        </form>
+
+        <!-- Tab 3: Host Account Login / Signup -->
+        <div id="panelAccount" class="hidden">
+          <div id="accountLoggedOut">
+            <div style="display:flex;gap:8px;margin-bottom:16px">
+              <button type="button" class="btn btn-secondary btn-sm" id="modeLoginBtn" style="flex:1">เข้าสู่ระบบ</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="modeSignupBtn" style="flex:1">สมัครใช้งาน</button>
+            </div>
+
+            <form id="loginForm">
+              <div class="field">
+                <label for="loginUser">ชื่อผู้ใช้ หรืออีเมล</label>
+                <input id="loginUser" class="input" type="text" placeholder="username หรือ email" required>
+              </div>
+              <div class="field">
+                <label for="loginPass">รหัสผ่าน</label>
+                <input id="loginPass" class="input" type="password" placeholder="รหัสผ่าน" required>
+              </div>
+              <button type="submit" class="btn btn-primary btn-block">เข้าสู่ระบบ</button>
+            </form>
+
+            <form id="signupForm" class="hidden">
+              <div class="field">
+                <label for="signupOrg">ชื่อโรงเรียน ร้าน หรือกลุ่ม</label>
+                <input id="signupOrg" class="input" type="text" placeholder="เช่น กลุ่มเพื่อน ม.6/2" required>
+              </div>
+              <div class="field">
+                <label for="signupUser">ชื่อผู้ใช้ หรืออีเมล</label>
+                <input id="signupUser" class="input" type="text" placeholder="username หรือ email" required>
+              </div>
+              <div class="field">
+                <label for="signupPass">รหัสผ่าน (อย่างน้อย 6 ตัวอักษร)</label>
+                <input id="signupPass" class="input" type="password" minlength="6" placeholder="••••••••" required>
+              </div>
+              <button type="submit" class="btn btn-primary btn-block">สมัครและเริ่มใช้งาน</button>
+            </form>
+          </div>
+
+          <div id="accountLoggedIn" class="hidden" style="text-align:center;padding:12px 0">
+            <div style="font-size:40px;margin-bottom:8px">🎤</div>
+            <h3 id="loggedInOrg" style="margin:0 0 4px"></h3>
+            <p id="loggedInUser" class="muted" style="margin:0 0 18px;font-size:13.5px"></p>
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <a href="/home" class="btn btn-primary btn-block">ไปที่หน้าจัดการห้องทั้งหมด</a>
+              <button id="logoutBtn" type="button" class="btn btn-danger btn-block">ออกจากระบบ</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="landing-footer">
+      <span>K-Bus Karaoke · Self-Hosted Web Karaoke &amp; Mobile Remote System</span>
+      <span>รองรับ YouTube, คลังเพลงในเครื่อง และ AudioWorklet ตัดเสียงร้อง · Free &amp; Open</span>
+    </footer>
+  </div>
+
+  <script src="/js/client-api.js"></script>
+  <script src="/js/bus-scene.js"></script>
+  <script src="/js/landing.js"></script>
+</body>
+</html>

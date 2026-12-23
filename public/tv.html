@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>จอ TV คาราโอเกะ · K-Bus Karaoke</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body class="tv-body" data-voice="/js/voice-worklet.js">
+  <!-- Single-device Lock Screen ("จอนี้เปิดจากเครื่องอื่น") -->
+  <div id="tvLockOverlay" class="tv-lock-overlay hidden">
+    <div class="panel-card" style="max-width:460px;text-align:center">
+      <div style="font-size:48px;margin-bottom:8px">📺</div>
+      <h1 style="margin:0 0 10px;font-size:26px">จอนี้เปิดจากเครื่องอื่น</h1>
+      <p class="muted" style="margin:0 0 22px;font-size:15px">
+        ถ้าจะขอเพลง ให้สแกน QR ที่จอ TV<br>
+        ถ้าเป็นเจ้าของห้อง สามารถกดย้ายจอมาเครื่องนี้ หรือกลับหน้าแรกได้เลย
+      </p>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <button id="transferHereBtn" type="button" class="btn btn-primary btn-block">ย้ายจอมาเครื่องนี้</button>
+        <a id="goRemoteFromLock" href="/" class="btn btn-secondary btn-block">เข้าหน้าขอเพลงจากมือถือ</a>
+        <a href="/" class="btn btn-ghost btn-block">กลับหน้าแรก</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main TV Shell -->
+  <div class="tv-shell" id="tvShell">
+    <main class="tv-stage">
+      <!-- Video / Audio Player Layer -->
+      <div class="tv-player-layer">
+        <div id="yt-player"></div>
+        <iframe id="yt-fallback-iframe" class="hidden" style="width:100%;height:100%;border:0" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+        <video id="local-video" class="hidden" playsinline></video>
+        <div id="localAudioView" class="tv-local-audio-bg hidden">
+          <div style="font-size:48px;margin-bottom:8px">🎤</div>
+          <h2 id="localAudioTitle" style="margin:0 0 6px;font-size:32px"></h2>
+          <div id="localAudioArtist" class="muted" style="font-size:18px"></div>
+          <div id="localLyricsBox" class="tv-lyrics-box hidden"></div>
+        </div>
+        <!-- Built-in Karaoke Stage (auto-shown if Preview blocks external YouTube embeds) -->
+        <div id="builtInStage" class="tv-local-audio-bg hidden" style="z-index:9">
+          <img id="biThumb" src="" alt="" style="width:220px;height:124px;object-fit:cover;border-radius:16px;border:2px solid var(--sun);box-shadow:var(--shadow-lg);margin-bottom:14px">
+          <div style="display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;background:rgba(255,207,46,0.16);border:1px solid rgba(255,207,46,0.4);color:var(--sun);font-size:12px;font-weight:700;margin-bottom:8px">
+            🎹 โหมดดนตรีคาราโอเกะในตัว (หน้าพรีวิวบล็อก YouTube ภายนอก)
+          </div>
+          <h2 id="biTitle" style="margin:0 0 4px;font-size:clamp(22px,3vw,32px);max-width:760px"></h2>
+          <div id="biArtist" class="muted" style="font-size:15px;margin-bottom:16px"></div>
+          <div id="biEqBars" style="display:flex;align-items:flex-end;justify-content:center;gap:6px;height:44px;margin-bottom:14px">
+            <span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span>
+            <span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span>
+          </div>
+          <div id="biLyricLine" style="font-size:clamp(18px,2.4vw,24px);font-weight:800;color:var(--sun);min-height:36px;margin-bottom:12px">♪ กำลังบรรเลงดนตรีคาราโอเกะ... ♪</div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">
+            <button id="biUnlockAudioBtn" type="button" class="btn btn-primary btn-sm">🔊 กดเปิดเสียงดนตรี</button>
+            <button id="biOpenLocalBtn" type="button" class="btn btn-secondary btn-sm">📁 เปิดไฟล์ MP3/MP4 จากเครื่อง</button>
+          </div>
+          <p class="muted" style="font-size:12px;max-width:520px;margin:10px 0 0">
+            หมายเหตุ: เมื่อนำโค้ดไปรันบนเบราว์เซอร์จริงหรือ Deploy ออนไลน์ ระบบจะเล่นวิดีโอและเสียงจาก YouTube โดยตรงอัตโนมัติ
+          </p>
+        </div>
+        <!-- Autoplay Unblock Overlay (shown if browser pauses unmuted autoplay) -->
+        <div id="tvAutoplayGate" class="hidden" style="position:absolute;inset:0;z-index:12;display:flex;align-items:center;justify-content:center;background:rgba(2,20,23,0.62);backdrop-filter:blur(4px)">
+          <button id="btnUnlockPlay" type="button" class="btn btn-primary" style="font-size:19px;padding:16px 28px;box-shadow:0 14px 40px rgba(0,0,0,0.55)">
+            🔊 แตะเพื่อเริ่มเล่นเพลงพร้อมเสียง
+          </button>
+        </div>
+      </div>
+
+      <!-- Idle / Welcome Stage (shown when queue is empty) -->
+      <section id="tvIdleScreen" class="tv-idle">
+        <div class="tv-idle-card">
+          <div>
+            <div id="tvIdleBus"></div>
+            <h1 id="tvIdleRoomName" style="margin:18px 0 6px;font-size:clamp(26px,3.2vw,38px);line-height:1.2">ห้องคาราโอเกะ</h1>
+            <p class="muted" style="margin:0 0 18px;font-size:16px">สแกน QR Code ด้านขวาด้วยมือถือ เพื่อค้นหาและเพิ่มเพลงเข้าคิวได้ทันที</p>
+            <div style="display:flex;flex-wrap:wrap;gap:10px">
+              <button id="addSampleSongsBtn" type="button" class="btn btn-primary">🎵 เพิ่มเพลงตัวอย่างลงคิวเลย</button>
+              <a id="openRemoteTabBtn" href="#" target="_blank" class="btn btn-secondary">📱 เปิดรีโมตในแท็บใหม่</a>
+              <button id="idleOpenQueueBtn" type="button" class="btn btn-ghost">🔍 ค้นหาเพลงจากจอนี้</button>
+            </div>
+          </div>
+
+          <div class="tv-idle-qr-panel">
+            <div style="font-weight:800;font-size:18px;color:var(--sun)">สแกนเพื่อขอเพลง</div>
+            <div class="qr-frame" id="idleQrBox">กำลังสร้าง QR...</div>
+            <div class="tv-room-numbers">
+              <div class="tv-code-pill">
+                <div class="lbl">เลขห้อง</div>
+                <div class="num" id="idleRoomCode">----</div>
+              </div>
+              <div class="tv-code-pill">
+                <div class="lbl">รหัสเข้าห้อง</div>
+                <div class="num" id="idlePinCode">••••</div>
+              </div>
+            </div>
+            <div id="idleRemoteUrl" class="muted" style="font-size:12px;margin-top:10px;word-break:break-all"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Top Floating Status Strip -->
+      <div class="tv-top-bar">
+        <a href="/home" class="tv-pill" style="text-decoration:none" title="กลับหน้าจัดการห้อง">
+          <span class="live-dot"></span>
+          <span id="tvTopRoomLabel">ห้อง ----</span>
+        </a>
+        <div class="tv-pill" id="tvTopGuests">📱 0 เครื่องเชื่อมต่อ</div>
+        <div class="tv-pill hidden" id="tvVocalBadge" style="border-color:var(--pink);color:#ffd0e0">🎙️ ตัดเสียงร้องเปิดอยู่</div>
+      </div>
+
+      <!-- Compact Floating Corner QR (when playing) -->
+      <aside id="tvCornerQr" class="tv-qr-corner hidden">
+        <div class="qr-mini" id="cornerQrBox"></div>
+        <div class="mini-info">
+          ห้อง <strong id="cornerRoomCode">----</strong><br>
+          รหัส <strong id="cornerPinCode">••••</strong>
+        </div>
+      </aside>
+
+      <!-- Floating Toasts & Guest Reactions -->
+      <div id="tvToastStack" class="tv-toast-stack"></div>
+      <div id="tvReactionsLayer" class="tv-reactions-layer"></div>
+
+      <!-- Bottom Control & Next-Up Ticker Bar -->
+      <footer class="tv-bottom-bar">
+        <div class="tv-progress" id="tvProgressBar" title="คลิกเพื่อเลื่อนเวลาเพลง">
+          <div class="tv-progress-fill" id="tvProgressFill"></div>
+        </div>
+
+        <div class="tv-ticker-row">
+          <div class="tv-now-playing">
+            <span id="tvPlayStateDot" style="color:var(--sun);font-size:18px">♪</span>
+            <div style="min-width:0">
+              <div id="tvNowTitle" class="tv-now-title">ยังไม่มีเพลงกำลังเล่น — สแกน QR เพื่อขอเพลง</div>
+              <div id="tvNowMeta" class="muted" style="font-size:12.5px">พร้อมร้องเพลง 24 ชม.</div>
+            </div>
+          </div>
+          <div id="tvNextBadge" class="tv-next-badge hidden">ถัดไป: -</div>
+        </div>
+
+        <div class="tv-controls-row">
+          <div class="tv-btn-group">
+            <button id="btnPlayPause" class="btn btn-primary btn-sm" type="button" title="เล่น/หยุด (Space)">▶ เล่น</button>
+            <button id="btnNext" class="btn btn-secondary btn-sm" type="button" title="ข้ามเพลง (N)">⏭ ข้ามเพลง</button>
+            <button id="btnReplay" class="btn btn-ghost btn-sm" type="button" title="เล่นใหม่">↺ เริ่มใหม่</button>
+            <button id="btnMute" class="btn btn-ghost btn-sm" type="button" title="ปิด/เปิดเสียง (M)">🔊</button>
+            <input id="tvVolumeRange" type="range" min="0" max="100" value="85" style="width:92px" aria-label="ปรับระดับเสียง">
+            <button id="btnVocalCut" class="btn btn-ghost btn-sm" type="button" title="ตัดเสียงร้อง (สำหรับไฟล์เพลงในเครื่อง)">🎙️ ตัดเสียงร้อง</button>
+          </div>
+
+          <div class="tv-btn-group">
+            <button id="btnSfxApplause" class="btn btn-ghost btn-xs" type="button" title="เสียงปรบมือ">👏</button>
+            <button id="btnSfxRimshot" class="btn btn-ghost btn-xs" type="button" title="เสียงตึงโป๊ะ">🥁</button>
+            <button id="btnSfxAirhorn" class="btn btn-ghost btn-xs" type="button" title="เสียงแอร์ฮอร์น">📯</button>
+            <button id="btnToggleScene" class="btn btn-ghost btn-sm" type="button" title="สลับฉากกลางวัน/กลางคืน">🌙</button>
+            <button id="btnToggleQr" class="btn btn-ghost btn-sm" type="button" title="ซ่อน/แสดง QR (R)">QR</button>
+            <button id="btnToggleDrawer" class="btn btn-tur btn-sm" type="button" title="เปิด/ปิดคิวเพลง (Q)">📋 คิว (<span id="tvQueueCount">0</span>)</button>
+            <button id="btnFullscreen" class="btn btn-ghost btn-sm" type="button" title="เต็มจอ (F)">⛶</button>
+          </div>
+        </div>
+      </footer>
+    </main>
+
+    <!-- Collapsible Right Drawer (Queue / Search / Local Library / Settings) -->
+    <aside id="tvDrawer" class="tv-drawer closed" aria-label="แผงจัดการคิวและตั้งค่าห้อง">
+      <div class="tv-drawer-head">
+        <div class="seg-tabs" style="margin:0;flex:1;margin-right:10px">
+          <button class="seg-tab active" data-dtab="queue" type="button">คิวเพลง</button>
+          <button class="seg-tab" data-dtab="local" type="button">ในเครื่อง</button>
+          <button class="seg-tab" data-dtab="settings" type="button">ตั้งค่า</button>
+        </div>
+        <button id="btnCloseDrawer" type="button" class="btn btn-ghost btn-xs" aria-label="ปิดแผง">✕</button>
+      </div>
+
+      <div class="tv-drawer-body">
+        <!-- Drawer Tab 1: Queue & Quick Search -->
+        <div id="dtabQueue">
+          <form id="tvSearchForm" style="display:flex;gap:6px;margin-bottom:12px">
+            <input id="tvSearchInput" class="input" style="padding:10px 12px;font-size:14px" type="text" placeholder="ค้นหาเพลง YouTube หรือวางลิงก์...">
+            <button class="btn btn-primary btn-sm" type="submit">ค้นหา</button>
+          </form>
+          <div id="tvSearchResults" class="song-list hidden" style="margin-bottom:16px"></div>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+            <h3 style="margin:0;font-size:15px">คิวเพลงถัดไป (<span id="drawerQueueCount">0</span>)</h3>
+            <button id="btnClearQueue" type="button" class="btn btn-danger btn-xs">ล้างคิว</button>
+          </div>
+          <div id="tvQueueList" class="song-list"></div>
+        </div>
+
+        <!-- Drawer Tab 2: Local Song Library -->
+        <div id="dtabLocal" class="hidden">
+          <div class="alert alert-info" style="font-size:12.5px">
+            ไฟล์เพลง/วิดีโอ (MP3, MP4, WebM, WAV) จะเก็บไว้ในเบราว์เซอร์เครื่องนี้เท่านั้น เพื่อนบนมือถือจะเห็นเฉพาะชื่อเพลงและกดขอคิวได้!
+          </div>
+          <label class="btn btn-primary btn-block btn-sm" style="margin-bottom:12px">
+            📁 เพิ่มไฟล์เพลงจากเครื่องนี้
+            <input id="localFilesInput" type="file" accept="audio/*,video/*" multiple class="hidden">
+          </label>
+          <div id="localLibraryList" class="song-list"></div>
+        </div>
+
+        <!-- Drawer Tab 3: Room Settings -->
+        <div id="dtabSettings" class="hidden">
+          <div class="field">
+            <label for="setRoomName">ชื่อห้อง</label>
+            <input id="setRoomName" class="input" style="padding:10px 12px;font-size:14px" type="text">
+          </div>
+          <div class="field">
+            <label for="setPasscode">รหัสเข้าห้อง 4 ตัว</label>
+            <input id="setPasscode" class="input input-pin" style="font-size:20px;padding:10px" type="text" maxlength="4" inputmode="numeric">
+          </div>
+
+          <div class="toggle-row">
+            <span>ให้มือถือควบคุม เล่น/หยุด/เสียง ได้</span>
+            <input id="optGuestControls" type="checkbox" checked>
+          </div>
+          <div class="toggle-row">
+            <span>ให้มือถือข้ามเพลงได้</span>
+            <input id="optGuestSkip" type="checkbox" checked>
+          </div>
+          <div class="toggle-row">
+            <span>ให้มือถือเลื่อนคิว/ลบคิวได้</span>
+            <input id="optGuestReorder" type="checkbox" checked>
+          </div>
+          <button id="btnSaveSettings" type="button" class="btn btn-primary btn-block btn-sm" style="margin-top:14px">บันทึกการตั้งค่าห้อง</button>
+          <hr style="border:none;border-top:1px solid var(--line-soft);margin:18px 0">
+          <div style="font-size:12.5px" class="muted">
+            <strong>คีย์ลัดบนจอ TV:</strong><br>
+            Space = เล่น/หยุด · N = ข้ามเพลง · Q = เปิดคิว · R = ซ่อน/แสดง QR · M = ปิดเสียง · F = เต็มจอ
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script src="/js/client-api.js"></script>
+  <script src="/js/bus-scene.js"></script>
+  <script src="/js/sfx.js"></script>
+  <script src="/js/demo-player.js"></script>
+  <script src="/js/tv.js"></script>
+</body>
+</html>
