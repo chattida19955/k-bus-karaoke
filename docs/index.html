@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>K-Bus Karaoke · คาราโอเกะ ปาร์ตี้ — เปิดจอ สแกน แล้วร้องกันทั้งคัน</title>
+  <meta name="description" content="ระบบคิวเพลงและรีโมตคาราโอเกะจากมือถือ เล่น YouTube เต็มจอ สแกน QR ขอเพลงจากมือถือได้ทุกเครื่อง">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./css/app.css">
+</head>
+<body>
+  <div class="landing-wrap">
+    <header class="top-nav">
+      <a href="./index.html" class="brand-mark" style="color:inherit;text-decoration:none">
+        <img src="./icon.svg" alt="K-Bus Karaoke" class="brand-logo">
+        <div>
+          <div class="brand-title">K-Bus Karaoke</div>
+          <div class="brand-sub">คาราโอเกะ ปาร์ตี้ · เล่น YouTube + รีโมตมือถือ</div>
+        </div>
+      </a>
+      <div style="display:flex;align-items:center;gap:8px">
+        <button id="sceneToggleBtn" class="btn btn-ghost btn-sm" type="button">🌙 โหมดกลางคืน</button>
+        <a href="./tv.html?room=1600&pin=1234" class="btn btn-primary btn-sm">📺 เปิดจอ TV</a>
+      </div>
+    </header>
+
+    <main class="landing-grid">
+      <section class="hero-col">
+        <div id="heroBus"></div>
+        <h1>เปิดจอ สแกน แล้วร้องกันทั้งคัน</h1>
+        <p class="tagline">ระบบคิวเพลงและรีโมตคาราโอเกะ YouTube จากมือถือ ใช้งานฟรี 100% ไม่ต้องติดตั้งแอป</p>
+        <ul class="feature-list">
+          <li><span class="feature-dot">✓</span><span>เล่นวิดีโอและเสียงจาก YouTube เต็มจอ พร้อมคลังเพลงคาราโอเกะไทยยอดฮิตกว่า 50 เพลง + วางลิงก์ YouTube ได้ทุกเพลง</span></li>
+          <li><span class="feature-dot">✓</span><span>เพื่อนสแกน QR จากมือถือขอเพลง แทรกคิว ควบคุมจอ และส่งข้อความเชียร์ข้ามเครื่องผ่าน WebRTC เรียลไทม์</span></li>
+          <li><span class="feature-dot">✓</span><span>รองรับไฟล์เพลง MP3/MP4 ในเครื่องพร้อมระบบ AudioWorklet ตัดเสียงร้อง (Vocal Cut)</span></li>
+        </ul>
+        <div class="demo-bar">
+          <a href="./tv.html?room=1600&pin=1234" class="btn btn-primary">📺 เปิดจอ TV ห้อง 1600 (เล่น YouTube เลย)</a>
+          <a href="./split.html?room=1600&pin=1234" class="btn btn-secondary">🎬 โหมด 2 จอ (TV + รีโมตในหน้าเดียว)</a>
+        </div>
+      </section>
+
+      <section class="panel-card" aria-label="เข้าห้องหรือเปิดจอ TV">
+        <div class="seg-tabs" role="tablist" style="grid-template-columns:1fr 1fr">
+          <button class="seg-tab active" role="tab" data-tab="join" type="button">เข้าห้องร้อง (มือถือ)</button>
+          <button class="seg-tab" role="tab" data-tab="create" type="button">เปิดจอ TV ห้องใหม่</button>
+        </div>
+
+        <div id="formAlert" class="alert hidden"></div>
+
+        <!-- Tab 1: Join Room -->
+        <form id="panelJoin" autocomplete="off">
+          <h2 style="margin:0 0 4px;font-size:20px">ใส่เลขห้องที่ขึ้นบนจอ TV</h2>
+          <p class="muted" style="margin:0 0 18px;font-size:13.5px">ไม่ต้องสมัครสมาชิก สแกน QR ที่จอก็เข้าได้เลย (ห้องเริ่มต้น: <strong>1600</strong> รหัส <strong>1234</strong>)</p>
+
+          <div class="field">
+            <label for="joinRoomId">เลขห้อง</label>
+            <input id="joinRoomId" class="input input-pin" type="text" inputmode="numeric" maxlength="6" placeholder="1600" value="1600" required>
+          </div>
+          <div class="field">
+            <label for="joinPasscode">รหัสเข้าห้อง 4 ตัว</label>
+            <input id="joinPasscode" class="input input-pin" type="password" inputmode="numeric" maxlength="4" placeholder="••••" value="1234" required>
+          </div>
+          <div class="field">
+            <label for="joinNickname">ชื่อเล่น (ไม่ใส่ก็ได้)</label>
+            <input id="joinNickname" class="input" type="text" maxlength="18" placeholder="เช่น เบียร์, น้องมายด์">
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">เชื่อมต่อรีโมตเข้าห้องนี้</button>
+        </form>
+
+        <!-- Tab 2: Create TV Room -->
+        <form id="panelCreate" class="hidden" autocomplete="off">
+          <h2 style="margin:0 0 4px;font-size:20px">สร้างห้องและเปิดจอ TV ใหม่</h2>
+          <p class="muted" style="margin:0 0 18px;font-size:13.5px">ตั้งชื่อห้องและรหัส 4 ตัว แล้วเปิดบนคอม/ทีวีเพื่อให้เพื่อนสแกน QR ขอเพลง</p>
+
+          <div class="field">
+            <label for="createRoomName">ชื่อห้อง / งานเลี้ยง / รถบัส</label>
+            <input id="createRoomName" class="input" type="text" maxlength="60" placeholder="เช่น ปาร์ตี้บ้านเพื่อน คืนนี้!" required>
+          </div>
+          <div class="field">
+            <label for="createRoomId">เลขห้อง 4 ตัว (เว้นว่างเพื่อสุ่ม)</label>
+            <input id="createRoomId" class="input input-pin" type="text" inputmode="numeric" maxlength="4" placeholder="สุ่ม">
+          </div>
+          <div class="field">
+            <label for="createPasscode">รหัสเข้าห้อง 4 ตัว (เว้นว่างเพื่อสุ่ม)</label>
+            <input id="createPasscode" class="input input-pin" type="text" inputmode="numeric" maxlength="4" placeholder="สุ่ม">
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">📺 สร้างห้องและเปิดจอ TV ทันที</button>
+        </form>
+      </section>
+    </main>
+
+    <footer class="landing-footer">
+      <span>K-Bus Karaoke · Serverless WebRTC + YouTube Live Edition</span>
+      <a href="https://github.com/chattida19955/k-bus-karaoke" target="_blank" rel="noopener">GitHub Source Code ↗</a>
+    </footer>
+  </div>
+
+  <script src="./js/bus-scene.js"></script>
+  <script src="./js/gh-landing.js"></script>
+</body>
+</html>

@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>รีโมตขอเพลง · K-Bus Karaoke</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./css/app.css">
+</head>
+<body>
+  <!-- Passcode Entry Gate -->
+  <main id="remoteGate" class="remote-gate-wrap">
+    <div id="gateBusBanner" style="margin-bottom:18px"></div>
+    <h1 id="gateTitle" style="margin:0 0 6px;font-size:28px;font-weight:800">ห้อง 1600</h1>
+    <p id="gateSub" class="muted" style="margin:0 0 18px;font-size:14px">ใส่รหัส 4 ตัวที่แสดงอยู่บนจอ TV เพื่อเชื่อมต่อรีโมตขอเพลง</p>
+
+    <div id="gateAlert" class="alert hidden"></div>
+
+    <form id="gateForm" autocomplete="off">
+      <div class="field">
+        <label for="doorPin">รหัสเข้าห้อง 4 ตัว ถามคนดูแลจอ</label>
+        <input id="doorPin" class="input input-pin" type="password" inputmode="numeric" maxlength="4" placeholder="••••" required autofocus>
+      </div>
+      <div class="field">
+        <label for="guestNick">ชื่อเล่น (ไม่ใส่ก็ได้)</label>
+        <input id="guestNick" class="input" type="text" maxlength="18" placeholder="เช่น เบียร์, ฟ้า, โอม">
+      </div>
+      <button type="submit" id="enterRoomBtn" class="btn btn-primary btn-block" style="margin-bottom:10px">เข้าห้องนี้</button>
+      <a id="openTvFromGate" href="./tv.html?room=1600&pin=1234" class="btn btn-secondary btn-block" style="margin-bottom:10px">📺 ยังไม่มีจอ TV? เปิดจอ TV เครื่องนี้เลย</a>
+      <a href="./index.html" class="btn btn-ghost btn-block">กลับหน้าแรก / เปลี่ยนเลขห้อง</a>
+    </form>
+  </main>
+
+  <!-- Unlocked Mobile Remote App -->
+  <div id="remoteApp" class="remote-app hidden">
+    <header class="remote-header">
+      <div style="min-width:0">
+        <div id="remRoomTitle" style="font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">ห้อง 1600</div>
+        <div id="remStatusLine" class="muted" style="font-size:12px">🟢 เชื่อมต่อจอ TV แล้ว</div>
+      </div>
+      <span id="remNickBadge" class="room-badge">🎤 นักร้อง</span>
+    </header>
+
+    <div class="remote-now-strip">
+      <div style="font-size:24px">🎵</div>
+      <div style="min-width:0;flex:1">
+        <div id="remNowTitle" style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">ยังไม่มีเพลงกำลังเล่น</div>
+        <div id="remNowMeta" class="muted" style="font-size:12px">เลือกเพลงด้านล่างเพื่อเริ่มร้องเลย!</div>
+      </div>
+      <button id="remQuickNextBtn" type="button" class="btn btn-secondary btn-xs">⏭ ข้าม</button>
+    </div>
+
+    <div id="remToast" class="alert alert-ok hidden" style="margin:8px 14px 0"></div>
+
+    <section class="remote-content">
+      <!-- Tab 1: Search -->
+      <div id="rtabSearch">
+        <form id="remSearchForm" style="display:flex;gap:8px;margin-bottom:8px">
+          <input id="remSearchInput" class="input" style="padding:11px 13px;font-size:15px" type="search" placeholder="พิมพ์ชื่อเพลง ศิลปิน หรือวางลิงก์ YouTube...">
+          <button type="submit" class="btn btn-primary btn-sm">ค้นหา</button>
+        </form>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px">
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mut);cursor:pointer">
+            <input id="remKaraokeToggle" type="checkbox" checked> เติมคำว่า "คาราโอเกะ" อัตโนมัติ
+          </label>
+          <span id="remSearchMode" class="muted" style="font-size:11.5px"></span>
+        </div>
+
+        <div class="chip-row" id="genreChips">
+          <button type="button" class="chip active" data-cat="">✨ ทั้งหมด</button>
+          <button type="button" class="chip" data-cat="เพลงฮิตไทย">🔥 เพลงฮิตไทย</button>
+          <button type="button" class="chip" data-cat="ลูกทุ่ง">🌾 ลูกทุ่ง</button>
+          <button type="button" class="chip" data-cat="หมอลำ">💃 หมอลำ</button>
+          <button type="button" class="chip" data-cat="ยุค 90s">📼 ยุค 90s</button>
+          <button type="button" class="chip" data-cat="เพื่อชีวิต">🎸 เพื่อชีวิต</button>
+          <button type="button" class="chip" data-cat="สากล">🌍 สากล</button>
+          <button type="button" class="chip" data-local="1">📁 ในเครื่อง TV (<span id="remLocalCount">0</span>)</button>
+        </div>
+
+        <div id="remSearchList" class="song-list"></div>
+      </div>
+
+      <!-- Tab 2: Queue -->
+      <div id="rtabQueue" class="hidden">
+        <h2 style="margin:0 0 10px;font-size:17px">คิวเพลงรอเล่น (<span id="remQueueCountTitle">0</span>)</h2>
+        <div id="remQueueList" class="song-list" style="margin-bottom:22px"></div>
+        <div id="remHistorySection" class="hidden">
+          <h3 style="margin:0 0 10px;font-size:15px" class="muted">เพลงที่ร้องไปแล้ว</h3>
+          <div id="remHistoryList" class="song-list"></div>
+        </div>
+      </div>
+
+      <!-- Tab 3: Control -->
+      <div id="rtabControl" class="hidden">
+        <h2 style="margin:0 0 12px;font-size:17px">ควบคุมจอ TV</h2>
+        <div id="remControlLocked" class="alert alert-info hidden">ผู้ดูแลจอปิดสิทธิ์ควบคุมเครื่องเล่นจากมือถือชั่วคราว</div>
+
+        <div class="control-grid">
+          <button type="button" class="control-tile primary" data-ctrl="toggle_play" id="ctrlPlayPause"><span class="big-ico">⏯</span><span>เล่น / หยุด</span></button>
+          <button type="button" class="control-tile" data-ctrl="next"><span class="big-ico">⏭</span><span>ข้ามเพลง</span></button>
+          <button type="button" class="control-tile" data-ctrl="replay"><span class="big-ico">↺</span><span>เริ่มเพลงใหม่</span></button>
+          <button type="button" class="control-tile" data-ctrl="mute_toggle" id="ctrlMute"><span class="big-ico">🔊</span><span>เปิด/ปิดเสียง</span></button>
+          <button type="button" class="control-tile" data-ctrl="vocal_cut_toggle" id="ctrlVocal"><span class="big-ico">🎙️</span><span>ตัดเสียงร้อง</span></button>
+          <button type="button" class="control-tile" data-ctrl="qr_toggle"><span class="big-ico">📱</span><span>ซ่อน/แสดง QR</span></button>
+        </div>
+
+        <div class="panel-card" style="padding:16px;margin-bottom:14px">
+          <div style="display:flex;justify-content:space-between;font-size:14px;font-weight:700;margin-bottom:8px">
+            <span>ระดับเสียง TV</span>
+            <span id="remVolVal" style="color:var(--sun)">85%</span>
+          </div>
+          <input id="remVolSlider" type="range" min="0" max="100" value="85">
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <button type="button" class="btn btn-secondary btn-sm" data-ctrl="scene_toggle">🌙 สลับฉาก TV</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="remShareBtn">🔗 คัดลอกลิงก์ห้อง</button>
+        </div>
+      </div>
+
+      <!-- Tab 4: Cheer & SFX -->
+      <div id="rtabParty" class="hidden">
+        <h2 style="margin:0 0 10px;font-size:17px">เสียงเอฟเฟกต์ออกลำโพง TV</h2>
+        <div class="sfx-grid">
+          <button type="button" class="sfx-pad" data-sfx="applause"><span style="font-size:24px">👏</span><span>ปรบมือ</span></button>
+          <button type="button" class="sfx-pad" data-sfx="cheer"><span style="font-size:24px">🎉</span><span>เสียงเชียร์!</span></button>
+          <button type="button" class="sfx-pad" data-sfx="rimshot"><span style="font-size:24px">🥁</span><span>ตึง-โป๊ะ!</span></button>
+          <button type="button" class="sfx-pad" data-sfx="airhorn"><span style="font-size:24px">📯</span><span>แอร์ฮอร์น</span></button>
+          <button type="button" class="sfx-pad" data-sfx="fanfare" style="grid-column:1/-1"><span style="font-size:24px">✨</span><span>เสียงฟันแฟร์เปิดตัวนักร้อง</span></button>
+        </div>
+
+        <h3 style="margin:0 0 10px;font-size:16px">ส่งอิโมจิ &amp; ข้อความเชียร์ขึ้นจอ</h3>
+        <div class="emoji-bar">
+          <button type="button" class="emoji-btn" data-em="❤️">❤️</button>
+          <button type="button" class="emoji-btn" data-em="🔥">🔥</button>
+          <button type="button" class="emoji-btn" data-em="👏">👏</button>
+          <button type="button" class="emoji-btn" data-em="🎤">🎤</button>
+          <button type="button" class="emoji-btn" data-em="🌟">🌟</button>
+          <button type="button" class="emoji-btn" data-em="😂">😂</button>
+        </div>
+        <form id="cheerForm" style="display:flex;gap:8px">
+          <input id="cheerInput" class="input" style="padding:11px 13px;font-size:14.5px;min-width:0;flex:1" type="text" maxlength="60" placeholder="พิมพ์ข้อความเชียร์ขึ้นจอ เช่น ร้องเพราะมาก!!">
+          <button type="submit" class="btn btn-pink btn-sm" style="white-space:nowrap;flex-shrink:0">ส่งขึ้นจอ</button>
+        </form>
+      </div>
+    </section>
+
+    <nav class="remote-nav" aria-label="เมนูรีโมต">
+      <button type="button" class="remote-nav-btn active" data-rtab="search"><span class="ico">🔍</span><span>ค้นหา</span></button>
+      <button type="button" class="remote-nav-btn" data-rtab="queue"><span class="ico">📋</span><span>คิวเพลง</span><span id="navQueueBadge" class="nav-badge hidden">0</span></button>
+      <button type="button" class="remote-nav-btn" data-rtab="control"><span class="ico">🎛️</span><span>ควบคุม</span></button>
+      <button type="button" class="remote-nav-btn" data-rtab="party"><span class="ico">🎉</span><span>เชียร์</span></button>
+    </nav>
+  </div>
+
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="./js/thai-catalog.js"></script>
+  <script src="./js/p2p-core.js"></script>
+  <script src="./js/bus-scene.js"></script>
+  <script src="./js/sfx.js"></script>
+  <script src="./js/gh-remote.js"></script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>โหมด 2 จอ (TV + มือถือ) · K-Bus Karaoke</title>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./css/app.css">
+</head>
+<body style="overflow:hidden">
+  <div class="split-shell">
+    <section class="split-pane">
+      <div class="split-bar">
+        <span>📺 จอ TV หลัก (<span id="tvRouteLbl">ห้อง 1600</span>)</span>
+        <div style="display:flex;gap:8px">
+          <a id="openTvFull" href="./tv.html?room=1600&pin=1234" target="_blank" class="btn btn-ghost btn-xs">เปิดเต็มจอ ↗</a>
+          <a href="./index.html" class="btn btn-secondary btn-xs">หน้าแรก</a>
+        </div>
+      </div>
+      <iframe id="tvFrame" class="split-frame" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+    </section>
+
+    <section class="split-pane" style="border-right:none">
+      <div class="split-bar">
+        <span>📱 รีโมตมือถือ (<span id="remRouteLbl">ห้อง 1600</span>)</span>
+        <a id="openRemFull" href="./remote.html?room=1600" target="_blank" class="btn btn-ghost btn-xs">เปิดแยกแท็บ ↗</a>
+      </div>
+      <iframe id="remFrame" class="split-frame"></iframe>
+    </section>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    const roomId = params.get('room') || '1600';
+    const pin = params.get('pin') || '1234';
+    document.getElementById('tvRouteLbl').textContent = `ห้อง ${roomId}`;
+    document.getElementById('remRouteLbl').textContent = `ห้อง ${roomId}`;
+    const tvHref = `./tv.html?room=${encodeURIComponent(roomId)}&pin=${encodeURIComponent(pin)}`;
+    const remHref = `./remote.html?room=${encodeURIComponent(roomId)}&pin=${encodeURIComponent(pin)}`;
+    document.getElementById('openTvFull').href = tvHref;
+    document.getElementById('openRemFull').href = remHref;
+    document.getElementById('tvFrame').src = tvHref;
+    // Slight delay so TV frame opens BroadcastChannel before remote pings auth
+    setTimeout(() => { document.getElementById('remFrame').src = remHref; }, 450);
+  </script>
+</body>
+</html>

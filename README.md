@@ -1,5 +1,8 @@
 # K-Bus Karaoke — ระบบคิวเพลงและรีโมตคาราโอเกะจากมือถือ
 
+🎤 **เปิดใช้งานออนไลน์ได้ทันที (ไม่ต้องติดตั้ง / เล่น YouTube จริงพร้อมเสียง + สแกน QR จากมือถือ):**
+👉 **https://chattida19955.github.io/k-bus-karaoke/**
+
 เว็บแอปพลิเคชันคาราโอเกะแบบ 2 หน้าจอ (**จอ TV หลัก + รีโมตขอเพลงจากมือถือ**) ทำงานแบบเรียลไทม์ พร้อมระบบ QR Code สแกนเข้าห้อง รหัส 4 หลัก ล็อกจอ TV เครื่องเดียว เล่นวิดีโอ YouTube เต็มจอ คลังเพลงในเครื่อง และตัดเสียงร้องผ่าน AudioWorklet
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/chattida19955/k-bus-karaoke)
